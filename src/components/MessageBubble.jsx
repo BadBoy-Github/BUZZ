@@ -3,6 +3,47 @@ import { useState, useEffect, useRef, useMemo } from "react";
 // Time limit for editing/deleting messages (1 hour in milliseconds)
 const EDIT_DELETE_TIME_LIMIT = 60 * 60 * 1000;
 
+// Read receipt icons
+function SingleTick() {
+  return (
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
+      <path d="M11.5 3.5L6 9L4.5 7.5L5.5 6.5L6 7L10.5 2.5L11.5 3.5Z" />
+    </svg>
+  );
+}
+
+function DoubleTick() {
+  return (
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor">
+      <path d="M4.5 9L3 7.5L4 6.5L4.5 7L7.5 4L8.5 5L5 8.5L4.5 9Z" />
+      <path d="M9.5 9L8 7.5L9 6.5L9.5 7L12.5 4L13.5 5L10 8.5L9.5 9Z" />
+    </svg>
+  );
+}
+
+function MessageStatus({ status }) {
+  // status: 'sent', 'delivered', 'read'
+  if (status === "read") {
+    return (
+      <span className="text-[#00a6f4]">
+        <DoubleTick blue />
+      </span>
+    );
+  }
+  if (status === "delivered") {
+    return (
+      <span className="text-white/50">
+        <DoubleTick />
+      </span>
+    );
+  }
+  return (
+    <span className="text-white/50">
+      <SingleTick />
+    </span>
+  );
+}
+
 function MessageBubble({
   message,
   isOwn,
@@ -157,22 +198,15 @@ function MessageBubble({
               {message.text}
             </p>
             <div className="flex items-center gap-1.5 justify-end mt-1.5">
-              <span className={`text-xs ${isOwn ? "text-white/50" : "text-white/40"}`}>
+              <span
+                className={`text-xs ${isOwn ? "text-white/50" : "text-white/40"}`}
+              >
                 {time}
               </span>
               {message.editedAt && (
                 <span className="text-xs text-white/40">edited</span>
               )}
-              {isOwn && (
-                <svg
-                  className="w-3.5 h-3.5 text-white/50"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  title="Sent"
-                >
-                  <path d="M20 4L4 16l1.41 1.41L20 6.83V4z" />
-                </svg>
-              )}
+              {isOwn && <MessageStatus status={message.status || "sent"} />}
             </div>
           </>
         )}
@@ -196,7 +230,12 @@ function MessageBubble({
               }}
               title="Reply"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
                 <path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" />
               </svg>
             </button>
@@ -219,7 +258,12 @@ function MessageBubble({
                 disabled={!canEditOrDelete}
                 title={canEditOrDelete ? "Edit" : "Edit (expired after 1 hour)"}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
                   <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
                 </svg>
               </button>
@@ -240,9 +284,16 @@ function MessageBubble({
                   }
                 }}
                 disabled={!canEditOrDelete}
-                title={canEditOrDelete ? "Delete" : "Delete (expired after 1 hour)"}
+                title={
+                  canEditOrDelete ? "Delete" : "Delete (expired after 1 hour)"
+                }
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
                   <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                 </svg>
               </button>

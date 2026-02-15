@@ -36,6 +36,9 @@ function ChatMain({ userId, displayName, email }) {
   const sidebarPopupMenuRef = useRef(null);
   const chatPopupMenuRef = useRef(null);
 
+  // Mobile sidebar state
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+
   // Dialog states
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
@@ -54,6 +57,7 @@ function ChatMain({ userId, displayName, email }) {
     editMessage,
     deleteMessage,
     clearChat,
+    markMessagesAsRead,
   } = useMessages(conversationId);
 
   const { typers, setTyping } = useTyping(
@@ -102,6 +106,7 @@ function ChatMain({ userId, displayName, email }) {
     setSidebarSearchQuery("");
     setMessageSearchQuery("");
     setShowSearch(false);
+    setShowMobileSidebar(false);
   }, []);
 
   const handleStartChat = useCallback(
@@ -183,8 +188,22 @@ function ChatMain({ userId, displayName, email }) {
 
   return (
     <div className="flex w-full h-screen max-h-screen overflow-hidden">
+      {/* Mobile sidebar backdrop */}
+      {showMobileSidebar && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={() => setShowMobileSidebar(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-[380px] min-w-[280px] flex-shrink-0 flex flex-col glass-dark border-r border-white/5">
+      <aside
+        className={`fixed md:relative inset-y-0 left-0 z-50 md:z-auto w-[300px] md:w-[380px] md:min-w-[280px] flex-shrink-0 flex flex-col glass-dark border-r border-white/5 transform transition-transform duration-300 ease-in-out ${
+          showMobileSidebar
+            ? "translate-x-0"
+            : "-translate-x-full md:translate-x-0"
+        }`}
+      >
         {/* Sidebar Header */}
         <div className="p-4 glass border-b border-white/5">
           <div className="flex items-center justify-between mb-2">
@@ -345,6 +364,22 @@ function ChatMain({ userId, displayName, email }) {
         {/* Header */}
         <header className="p-4 glass border-b border-white/5 flex items-center justify-between">
           <div className="flex items-center gap-3">
+            {/* Mobile hamburger menu */}
+            <button
+              type="button"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all md:hidden"
+              onClick={() => setShowMobileSidebar(true)}
+              aria-label="Open menu"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+              </svg>
+            </button>
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00a6f4] to-[#0085c4] flex items-center justify-center text-white font-bold flex-shrink-0">
               {conversationId === LOBBY_ID
                 ? "#"
@@ -449,6 +484,7 @@ function ChatMain({ userId, displayName, email }) {
             onEdit={editMessage}
             onDelete={deleteMessage}
             searchQuery={showSearch ? messageSearchQuery : ""}
+            onMarkAsRead={markMessagesAsRead}
           />
         </main>
 

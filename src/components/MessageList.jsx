@@ -25,6 +25,7 @@ function MessageList({
   onEdit,
   onDelete,
   searchQuery = "",
+  onMarkAsRead,
 }) {
   const bottomRef = useRef(null);
   const messageMap = useMemo(() => {
@@ -36,6 +37,28 @@ function MessageList({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Mark messages as read when they are viewed
+  useEffect(() => {
+    if (!onMarkAsRead || !currentUserId || !messages.length) return;
+
+    // Find messages that are not from the current user and not yet read
+    const unreadMessages = messages.filter(
+      (msg) =>
+        msg.senderId !== currentUserId &&
+        msg.status !== "read" &&
+        !msg.readBy?.includes(currentUserId),
+    );
+
+    if (unreadMessages.length > 0) {
+      const messageIds = unreadMessages.map((msg) => msg.id);
+      // Delay marking as read slightly to simulate "viewing"
+      const timer = setTimeout(() => {
+        onMarkAsRead(currentUserId, messageIds);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [messages, currentUserId, onMarkAsRead]);
 
   const getReplyToMessage = (id) => messageMap.get(id) || null;
 

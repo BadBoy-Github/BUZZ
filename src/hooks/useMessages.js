@@ -11,6 +11,8 @@ import {
   onSnapshot,
   serverTimestamp,
   getDocs,
+  writeBatch,
+  arrayUnion,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { LOBBY_ID } from '../lib/conversations';
@@ -83,6 +85,8 @@ export function useMessages(conversationId) {
         senderEmail: email || null,
         createdAt: serverTimestamp(),
         deleted: false,
+        status: 'sent', // 'sent', 'delivered', 'read'
+        readBy: [], // array of user IDs who have read the message
         ...replyPayload,
       });
       const participants = getConversationParticipants(conversationId);
@@ -137,5 +141,23 @@ export function useMessages(conversationId) {
     }
   };
 
-  return { messages, loading, error, sendMessage, editMessage, deleteMessage, clearChat };
+  // Mark messages as read by the current user
+  const markMessagesAsRead = async (userId, messageIds) => {
+    if (!userId || !messageIds.length) return;
+    try {
+      const batch = writeBatch(db);
+      messageIds.forEach((msgId) => {
+        const ref = doc(db, MESSAGES_COLLECTION, msgId);
+        batch.update(ref, {
+          status: 'read',
+          readBy: arrayUnion(userId),
+        });
+      });
+      await batch.commit();
+    } catch (err) {
+      console.error('Error marking messages as read:', err);
+    }
+  };
+
+  return { messages, loading, error, sendMessage, editMessage, deleteMessage, clearChat, markMessagesAsRead };
 }
