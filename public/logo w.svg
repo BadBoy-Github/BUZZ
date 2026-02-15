@@ -1,0 +1,11 @@
+<svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" fill="none">
+  
+  <!-- Chat Bubble -->
+  <rect x="10" y="18" width="40" height="32" rx="10" fill="#FFFFFF"></rect>
+  <polygon points="22,50 32,50 27,60" fill="#FFFFFF"></polygon>
+
+  <!-- Buzz vibration lines -->
+  <line x1="56" y1="24" x2="64" y2="16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></line>
+  <line x1="56" y1="44" x2="64" y2="52" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></line>
+
+</svg>

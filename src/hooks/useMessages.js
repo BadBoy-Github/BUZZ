@@ -1,0 +1,120 @@
+import { useState, useEffect } from 'react';
+import {
+  collection,
+  addDoc,
+  doc,
+  updateDoc,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { db } from '../firebase';
+import { LOBBY_ID } from '../lib/conversations';
+import { updateConversationOnMessage } from './useConversations';
+
+const MESSAGES_COLLECTION = 'messages';
+
+function parseMessage(docSnap) {
+  const d = docSnap.data();
+  return {
+    id: docSnap.id,
+    ...d,
+    createdAt: d.createdAt?.toDate?.()?.toISOString?.() ?? d.createdAt,
+    editedAt: d.editedAt?.toDate?.()?.toISOString?.() ?? d.editedAt,
+  };
+}
+
+export function useMessages(conversationId) {
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!conversationId) {
+      setMessages([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const q = query(
+      collection(db, MESSAGES_COLLECTION),
+      where('conversationId', '==', conversationId),
+      orderBy('createdAt', 'asc')
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        setMessages(snapshot.docs.map(parseMessage));
+        setLoading(false);
+        setError(null);
+      },
+      (err) => {
+        setError(err.message);
+        setLoading(false);
+      }
+    );
+    return () => unsubscribe();
+  }, [conversationId]);
+
+  const getConversationParticipants = (convId) => {
+    if (convId === LOBBY_ID) return [LOBBY_ID];
+    return convId.split('_');
+  };
+
+  const sendMessage = async (text, { userId, displayName, email }, replyTo = null) => {
+    if (!text.trim() || !conversationId) return;
+    try {
+      const replyPayload = replyTo
+        ? {
+          replyToMessageId: replyTo.id,
+          replyToText: replyTo.text?.slice(0, 100) || '',
+          replyToDisplayName: replyTo.displayName || '',
+        }
+        : {};
+      const ref = await addDoc(collection(db, MESSAGES_COLLECTION), {
+        conversationId,
+        text: text.trim(),
+        senderId: userId,
+        displayName: displayName || 'Anonymous',
+        senderEmail: email || null,
+        createdAt: serverTimestamp(),
+        deleted: false,
+        ...replyPayload,
+      });
+      const participants = getConversationParticipants(conversationId);
+      await updateConversationOnMessage(conversationId, participants, {
+        text: text.trim(),
+        senderId: userId,
+        senderName: displayName || 'Anonymous',
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const editMessage = async (messageId, newText) => {
+    if (!newText.trim()) return;
+    try {
+      const ref = doc(db, MESSAGES_COLLECTION, messageId);
+      await updateDoc(ref, {
+        text: newText.trim(),
+        editedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const deleteMessage = async (messageId) => {
+    try {
+      const ref = doc(db, MESSAGES_COLLECTION, messageId);
+      await updateDoc(ref, { deleted: true, text: '', editedAt: serverTimestamp() });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return { messages, loading, error, sendMessage, editMessage, deleteMessage };
+}
