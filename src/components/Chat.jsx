@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useMessages } from "../hooks/useMessages";
 import { useUsers, useUpdateLastSeen } from "../hooks/useUsers";
 import { useConversations } from "../hooks/useConversations";
@@ -6,6 +6,7 @@ import { useTyping } from "../hooks/useTyping";
 import { LOBBY_ID, getConversationId } from "../lib/conversations";
 import MessageList from "./MessageList";
 import MessageInput from "./MessageInput";
+import ConfirmDialog from "./ConfirmDialog";
 import { useAuth } from "../contexts/AuthContext";
 
 const LAST_READ_KEY = "chat-lastRead";
@@ -25,7 +26,20 @@ function ChatMain({ userId, displayName, email }) {
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState("");
   const [messageSearchQuery, setMessageSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
-  const { logout } = useAuth();
+  const { logout, deleteAccount } = useAuth();
+
+  // Popup menu states
+  const [showSidebarMenu, setShowSidebarMenu] = useState(false);
+  const [showChatMenu, setShowChatMenu] = useState(false);
+  const sidebarMenuRef = useRef(null);
+  const chatMenuRef = useRef(null);
+  const sidebarPopupMenuRef = useRef(null);
+  const chatPopupMenuRef = useRef(null);
+
+  // Dialog states
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+  const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
+  const [showClearChatDialog, setShowClearChatDialog] = useState(false);
 
   useUpdateLastSeen(userId);
 
@@ -39,6 +53,7 @@ function ChatMain({ userId, displayName, email }) {
     sendMessage,
     editMessage,
     deleteMessage,
+    clearChat,
   } = useMessages(conversationId);
 
   const { typers, setTyping } = useTyping(
@@ -46,6 +61,31 @@ function ChatMain({ userId, displayName, email }) {
     { userId, displayName },
     !!currentConv || true,
   );
+
+  // Close menus when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        sidebarMenuRef.current &&
+        !sidebarMenuRef.current.contains(event.target) &&
+        sidebarPopupMenuRef.current &&
+        !sidebarPopupMenuRef.current.contains(event.target)
+      ) {
+        setShowSidebarMenu(false);
+      }
+      if (
+        chatMenuRef.current &&
+        !chatMenuRef.current.contains(event.target) &&
+        chatPopupMenuRef.current &&
+        !chatPopupMenuRef.current.contains(event.target)
+      ) {
+        setShowChatMenu(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleSend = useCallback(
     (text, replyPayload) => {
@@ -126,47 +166,52 @@ function ChatMain({ userId, displayName, email }) {
 
   const error = messagesError;
 
+  const handleLogout = async () => {
+    setShowLogoutDialog(false);
+    await logout();
+  };
+
+  const handleDeleteAccount = async () => {
+    setShowDeleteAccountDialog(false);
+    await deleteAccount();
+  };
+
+  const handleClearChat = async () => {
+    setShowClearChatDialog(false);
+    await clearChat();
+  };
+
   return (
     <div className="flex w-full h-screen max-h-screen overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-[380px] min-w-[280px] flex-shrink-0 flex flex-col glass-dark border-r border-white/10">
+      <aside className="w-[380px] min-w-[280px] flex-shrink-0 flex flex-col glass-dark border-r border-white/5">
         {/* Sidebar Header */}
-        <div className="p-4 glass border-b border-white/10">
-          <div className="flex items-center gap-4 mb-2">
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all"
-              aria-label="Menu"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
+        <div className="p-4 glass border-b border-white/5">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-3">
+              <img src="/logo w.svg" alt="" className="w-12 h-12" />
+              <span className="text-xl font-bold text-white">BUZZ</span>
+            </div>
+            {/* 3-dot menu button */}
+            <div className="relative" ref={sidebarMenuRef}>
+              <button
+                type="button"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all"
+                onClick={() => setShowSidebarMenu(!showSidebarMenu)}
+                aria-label="Menu"
               >
-                <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
-              </svg>
-            </button>
-            <span className="text-xl font-bold text-white">Chat App</span>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-white/50">{displayName}</span>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white/50 hover:bg-red-500/20 hover:text-red-300 transition-all"
-              onClick={logout}
-              title="Logout"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
-              </svg>
-            </button>
-          </div>
+          <span className="text-sm text-white/50">{displayName}</span>
         </div>
 
         {/* Search */}
@@ -183,7 +228,7 @@ function ChatMain({ userId, displayName, email }) {
             </svg>
             <input
               type="text"
-              className="w-full pl-10 pr-10 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-indigo-500 focus:bg-white/10 transition-all"
+              className="w-full pl-10 pr-10 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-[#00a6f4] focus:bg-white/10 transition-all"
               placeholder="Search users..."
               value={sidebarSearchQuery}
               onChange={(e) => setSidebarSearchQuery(e.target.value)}
@@ -226,7 +271,7 @@ function ChatMain({ userId, displayName, email }) {
                 })
               }
             >
-              <span className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
+              <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#00a6f4] to-[#0085c4] flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
                 #
               </span>
               <div className="flex-1 min-w-0">
@@ -264,7 +309,7 @@ function ChatMain({ userId, displayName, email }) {
                     }`}
                     onClick={() => handleStartChat(user.id, userName)}
                   >
-                    <span className="w-12 h-12 rounded-full bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
+                    <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#00a6f4] to-[#0085c4] flex items-center justify-center text-white text-lg font-bold flex-shrink-0">
                       {userName.charAt(0).toUpperCase()}
                     </span>
                     <div className="flex-1 min-w-0">
@@ -298,9 +343,9 @@ function ChatMain({ userId, displayName, email }) {
       {/* Main Chat Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Header */}
-        <header className="p-4 glass border-b border-white/10 flex items-center justify-between">
+        <header className="p-4 glass border-b border-white/5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00a6f4] to-[#0085c4] flex items-center justify-center text-white font-bold flex-shrink-0">
               {conversationId === LOBBY_ID
                 ? "#"
                 : (conversationTitle || "User").charAt(0).toUpperCase()}
@@ -338,29 +383,33 @@ function ChatMain({ userId, displayName, email }) {
                 <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
               </svg>
             </button>
-            <button
-              type="button"
-              className="w-10 h-10 rounded-full flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all"
-              aria-label="More options"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
+            {/* 3-dot menu for chat */}
+            <div className="relative" ref={chatMenuRef}>
+              <button
+                type="button"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-white/50 hover:bg-white/10 hover:text-white transition-all"
+                aria-label="More options"
+                onClick={() => setShowChatMenu(!showChatMenu)}
               >
-                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
-              </svg>
-            </button>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" />
+                </svg>
+              </button>
+            </div>
           </div>
         </header>
 
         {/* In-chat search */}
         {showSearch && (
-          <div className="p-3 glass border-b border-white/10 flex gap-2">
+          <div className="p-3 glass border-b border-white/5 flex gap-2">
             <input
               type="text"
-              className="flex-1 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-indigo-500 focus:bg-white/10 transition-all"
+              className="flex-1 px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/40 focus:border-[#00a6f4] focus:bg-white/10 transition-all"
               placeholder="Search messages..."
               value={messageSearchQuery}
               onChange={(e) => setMessageSearchQuery(e.target.value)}
@@ -368,7 +417,7 @@ function ChatMain({ userId, displayName, email }) {
             />
             <button
               type="button"
-              className="px-4 py-2 text-indigo-400 hover:text-indigo-300 font-medium transition-colors"
+              className="px-4 py-2 text-[#00a6f4] hover:text-[#33b8f7] font-medium transition-colors"
               onClick={() => {
                 setShowSearch(false);
                 setMessageSearchQuery("");
@@ -404,7 +453,7 @@ function ChatMain({ userId, displayName, email }) {
         </main>
 
         {/* Input */}
-        <footer className="p-3 glass border-t border-white/10">
+        <footer className="p-3 glass border-t border-white/5">
           <MessageInput
             onSend={handleSend}
             onTyping={setTyping}
@@ -414,6 +463,96 @@ function ChatMain({ userId, displayName, email }) {
           />
         </footer>
       </div>
+
+      {/* Confirmation Dialogs */}
+      <ConfirmDialog
+        isOpen={showLogoutDialog}
+        title="Logout"
+        message="Are you sure you want to logout?"
+        confirmText="Logout"
+        cancelText="Cancel"
+        onConfirm={handleLogout}
+        onCancel={() => setShowLogoutDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showDeleteAccountDialog}
+        title="Delete Account"
+        message="Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently removed."
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDanger
+        onConfirm={handleDeleteAccount}
+        onCancel={() => setShowDeleteAccountDialog(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showClearChatDialog}
+        title="Clear Chat"
+        message="Are you sure you want to clear this chat? This action cannot be undone and all messages will be permanently deleted."
+        confirmText="Clear"
+        cancelText="Cancel"
+        isDanger
+        onConfirm={handleClearChat}
+        onCancel={() => setShowClearChatDialog(false)}
+      />
+
+      {/* Sidebar Popup Menu - rendered at root level for proper z-index */}
+      {showSidebarMenu && (
+        <div
+          ref={sidebarPopupMenuRef}
+          className="popup-menu left-48 top-16 animate-scale-in"
+        >
+          <button
+            type="button"
+            className="popup-menu-item"
+            onClick={() => {
+              setShowSidebarMenu(false);
+              setShowLogoutDialog(true);
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
+            </svg>
+            Logout
+          </button>
+          <button
+            type="button"
+            className="popup-menu-item danger"
+            onClick={() => {
+              setShowSidebarMenu(false);
+              setShowDeleteAccountDialog(true);
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+            </svg>
+            Delete Account
+          </button>
+        </div>
+      )}
+
+      {/* Chat Header Popup Menu - rendered at root level for proper z-index */}
+      {showChatMenu && (
+        <div
+          ref={chatPopupMenuRef}
+          className="popup-menu right-4 top-16 animate-scale-in"
+        >
+          <button
+            type="button"
+            className="popup-menu-item danger"
+            onClick={() => {
+              setShowChatMenu(false);
+              setShowClearChatDialog(true);
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+            </svg>
+            Clear Chat
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -424,11 +563,11 @@ function Chat() {
   if (loading) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center">
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-1.5 mb-3">
           {[0, 1, 2].map((i) => (
             <span
               key={i}
-              className="w-2 h-2 rounded-full bg-indigo-500"
+              className="w-2 h-2 rounded-full bg-[#00a6f4]"
               style={{
                 animation: `bounce-dot 1.4s ease-in-out ${i * 0.2}s infinite`,
               }}

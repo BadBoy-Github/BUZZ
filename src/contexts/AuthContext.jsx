@@ -5,8 +5,15 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  deleteUser,
 } from "firebase/auth";
-import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore";
+import {
+  doc,
+  setDoc,
+  serverTimestamp,
+  getDoc,
+  deleteDoc,
+} from "firebase/firestore";
 import { auth, db } from "../firebase";
 
 const AuthContext = createContext(null);
@@ -101,6 +108,32 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const deleteAccount = async () => {
+    setError(null);
+    try {
+      if (!user) {
+        return { success: false, error: "No user logged in" };
+      }
+
+      const userId = user.uid;
+
+      // Delete user document from Firestore
+      await deleteDoc(doc(db, USERS_COLLECTION, userId));
+
+      // Delete user from Firebase Auth
+      await deleteUser(user);
+
+      // Clear state
+      setUser(null);
+      setUserData(null);
+
+      return { success: true };
+    } catch (err) {
+      setError(err.message);
+      return { success: false, error: err.message };
+    }
+  };
+
   const value = {
     user,
     userData,
@@ -109,6 +142,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    deleteAccount,
     isAuthenticated: !!user,
   };
 

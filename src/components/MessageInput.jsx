@@ -26,7 +26,7 @@ function MessageInput({ onSend, onTyping, disabled, replyTo, onCancelReply }) {
       {replyTo && (
         <div className="flex items-center gap-3 px-4 py-2 bg-white/5 rounded-xl border border-white/10">
           <div className="flex-1 min-w-0">
-            <span className="block text-xs font-semibold text-indigo-400">
+            <span className="block text-xs font-semibold text-[#00a6f4]">
               {replyTo.displayName}
             </span>
             <span className="block text-sm text-white/50 truncate">
@@ -51,7 +51,7 @@ function MessageInput({ onSend, onTyping, disabled, replyTo, onCancelReply }) {
         <input
           ref={inputRef}
           type="text"
-          className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-white placeholder-white/40 focus:border-indigo-500 focus:bg-white/10 transition-all"
+          className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-white placeholder-white/40 focus:border-[#00a6f4] focus:bg-white/10 transition-all"
           placeholder="Message"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -69,7 +69,7 @@ function MessageInput({ onSend, onTyping, disabled, replyTo, onCancelReply }) {
           type="submit"
           className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
             text.trim() && !disabled
-              ? "bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40"
+              ? "bg-[#00a6f4] text-white shadow-lg shadow-[#00a6f4]/25 hover:shadow-[#00a6f4]/40"
               : "bg-white/10 text-white/30"
           }`}
           disabled={disabled || !text.trim()}

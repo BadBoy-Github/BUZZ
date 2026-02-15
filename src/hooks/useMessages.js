@@ -4,11 +4,13 @@ import {
   addDoc,
   doc,
   updateDoc,
+  deleteDoc,
   query,
   where,
   orderBy,
   onSnapshot,
   serverTimestamp,
+  getDocs,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { LOBBY_ID } from '../lib/conversations';
@@ -73,7 +75,7 @@ export function useMessages(conversationId) {
           replyToDisplayName: replyTo.displayName || '',
         }
         : {};
-      const ref = await addDoc(collection(db, MESSAGES_COLLECTION), {
+      await addDoc(collection(db, MESSAGES_COLLECTION), {
         conversationId,
         text: text.trim(),
         senderId: userId,
@@ -116,5 +118,24 @@ export function useMessages(conversationId) {
     }
   };
 
-  return { messages, loading, error, sendMessage, editMessage, deleteMessage };
+  const clearChat = async () => {
+    if (!conversationId) return;
+    try {
+      const q = query(
+        collection(db, MESSAGES_COLLECTION),
+        where('conversationId', '==', conversationId)
+      );
+      const snapshot = await getDocs(q);
+      const deletePromises = snapshot.docs.map((docSnap) =>
+        deleteDoc(doc(db, MESSAGES_COLLECTION, docSnap.id))
+      );
+      await Promise.all(deletePromises);
+      return { success: true };
+    } catch (err) {
+      setError(err.message);
+      return { success: false, error: err.message };
+    }
+  };
+
+  return { messages, loading, error, sendMessage, editMessage, deleteMessage, clearChat };
 }

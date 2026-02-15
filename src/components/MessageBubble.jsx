@@ -100,13 +100,13 @@ function MessageBubble({
       <div
         className={`px-4 py-2.5 rounded-2xl max-w-full relative shadow-lg ${
           isOwn
-            ? "bg-gradient-to-br from-indigo-500 to-purple-600 rounded-tr-md"
+            ? "bg-gradient-to-br from-[#00a6f4] to-[#0085c4] rounded-tr-md"
             : "bg-white/10 backdrop-blur-md rounded-tl-md border border-white/10"
         }`}
       >
         {replyTo && (
-          <div className="border-l-2 border-indigo-400 pl-3 mb-2">
-            <span className="block text-xs font-semibold text-indigo-300 mb-0.5">
+          <div className="border-l-2 border-[#00a6f4] pl-3 mb-2">
+            <span className="block text-xs font-semibold text-[#33b8f7] mb-0.5">
               {replyTo.displayName || "Unknown"}
             </span>
             <span className="block text-xs text-white/50 truncate max-w-[200px]">
@@ -117,7 +117,7 @@ function MessageBubble({
         {editing ? (
           <div className="space-y-2">
             <input
-              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
+              className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/40 focus:border-[#00a6f4] focus:outline-none"
               value={editText}
               onChange={(e) => setEditText(e.target.value)}
               onKeyDown={(e) =>
@@ -135,7 +135,7 @@ function MessageBubble({
               </button>
               <button
                 type="button"
-                className="px-3 py-1.5 text-sm bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors"
+                className="px-3 py-1.5 text-sm bg-[#00a6f4] hover:bg-[#0095d8] text-white rounded-lg transition-colors"
                 onClick={handleSaveEdit}
               >
                 Save
@@ -145,7 +145,7 @@ function MessageBubble({
         ) : (
           <>
             {!isOwn && (
-              <span className="block text-xs font-semibold text-indigo-300 mb-1">
+              <span className="block text-xs font-semibold text-[#00a6f4] mb-1">
                 {message.displayName ||
                   (message.senderEmail
                     ? message.senderEmail.split("@")[0]
@@ -157,9 +157,7 @@ function MessageBubble({
               {message.text}
             </p>
             <div className="flex items-center gap-1.5 justify-end mt-1.5">
-              <span
-                className={`text-xs ${isOwn ? "text-white/50" : "text-white/40"}`}
-              >
+              <span className={`text-xs ${isOwn ? "text-white/50" : "text-white/40"}`}>
                 {time}
               </span>
               {message.editedAt && (
@@ -198,12 +196,7 @@ function MessageBubble({
               }}
               title="Reply"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" />
               </svg>
             </button>
@@ -226,12 +219,7 @@ function MessageBubble({
                 disabled={!canEditOrDelete}
                 title={canEditOrDelete ? "Edit" : "Edit (expired after 1 hour)"}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
                 </svg>
               </button>
@@ -252,16 +240,9 @@ function MessageBubble({
                   }
                 }}
                 disabled={!canEditOrDelete}
-                title={
-                  canEditOrDelete ? "Delete" : "Delete (expired after 1 hour)"
-                }
+                title={canEditOrDelete ? "Delete" : "Delete (expired after 1 hour)"}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                 </svg>
               </button>
